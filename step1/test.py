@@ -2,41 +2,35 @@ import httpx
 from bs4 import BeautifulSoup
 import re
 
-BASE_URL = "https://www.wg-gesucht.de"
 URL = "https://www.wg-gesucht.de/wg-zimmer-und-1-zimmer-wohnungen-und-wohnungen-und-haeuser-in-Innsbruck.161.0+1+2+3.1.0.html"
 
 headers = {
-    "User-Agent": (
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-        "AppleWebKit/537.36 (KHTML, like Gecko) "
-        "Chrome/120.0.0.0 Safari/537.36"
-    ),
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+    "User-Agent": "Mozilla/5.0",
     "Accept-Language": "de-DE,de;q=0.9,en;q=0.8",
-    "Accept-Encoding": "gzip, deflate, br",
-    "Connection": "keep-alive",
-    "Upgrade-Insecure-Requests": "1",
-    "Referer": "https://www.google.com/"
 }
 
+r = httpx.get(URL, headers=headers, timeout=15)
+r.raise_for_status()
 
-def main():
-    r = httpx.get(URL, headers=headers, timeout=15)
-    r.raise_for_status()
+soup = BeautifulSoup(r.text, "html.parser")
 
-    soup = BeautifulSoup(r.text, "html.parser")
+links = soup.find_all("a", href=True)
 
+ads = []
 
-    price = soup.find_all("div", class_="col-xs-3")
-    
-    for div in price:
-        text = div.get_text(strip=True)
+pattern = re.compile(r"\.\d+\.html$")  # فقط آگهی واقعی
 
-        # فقط قیمت
-        if "€" in text:
-            
-            print("Price found:", text)
-            
+for a in links:
+    href = a["href"]
 
-if __name__ == "__main__":
-    main()
+    if (
+        href.startswith("/wg-zimmer-")
+        or href.startswith("/1-zimmer-wohnung-")
+    ) and pattern.search(href):
+        ads.append("https://www.wg-gesucht.de" + href)
+
+ads = list(set(ads))
+
+print("Ads of Houses: ", len(ads))
+for link in ads:
+    print(link)
